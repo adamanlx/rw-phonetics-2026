@@ -18,10 +18,10 @@ df <- read.csv(file.choose(), header=T) %>%
 results <- df %>%
   group_by(EXPERIMENT, CONDITION) %>%
   summarize(
-    MEAN_DURATION = round(mean(DURATION), 3),
-    SD_DURATION = round(sd(DURATION), 3),
-    MEAN_F0_DELTA = round(mean(F0_DELTA), 3),
-    SD_F0_DELTA = round(sd(F0_DELTA), 3),
+    MEAN_DURATION = round(mean(DURATION), 3) * 1000,
+    SD_DURATION = round(sd(DURATION), 5) * 1000,
+    MEAN_F0_DELTA = round(mean(F0_DELTA), 0),
+    SD_F0_DELTA = round(sd(F0_DELTA), 2),
     MEAN_PHONATION = round(mean(PHONATION), 3),
     SD_PHONATION = round(sd(PHONATION), 3))
 
@@ -70,8 +70,8 @@ per_participant_results <- df %>%
   ungroup() %>%
   select(-EXPERIMENT, -CONDITION) %>%
   pivot_wider(names_from=EXPCOND, values_from = c(MEAN_DURATION, MEAN_F0_DELTA, MEAN_PHONATION)) %>%
-  mutate(F0_2way = MEAN_F0_DELTA_Aa - MEAN_F0_DELTA_Ab) %>%
-  mutate(DURATION_3way = (MEAN_DURATION_Ba - MEAN_DURATION_Bb) * 1000) %>%
-  mutate(F0_3way = MEAN_F0_DELTA_Ba - MEAN_F0_DELTA_Bb) %>%
+  mutate(F0_2way = round(MEAN_F0_DELTA_Aa - MEAN_F0_DELTA_Ab), 0) %>%
+  mutate(DURATION_3way = round((MEAN_DURATION_Ba - MEAN_DURATION_Bb) * 1000), 0) %>%
+  mutate(F0_3way = round(MEAN_F0_DELTA_Ba - MEAN_F0_DELTA_Bb), 0) %>%
   mutate(PHONATION_3way = MEAN_PHONATION_Ba - MEAN_PHONATION_Bb) %>%
   select(PARTICIPANT, F0_2way, DURATION_3way, F0_3way, PHONATION_3way)
