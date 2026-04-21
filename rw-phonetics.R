@@ -74,7 +74,7 @@ summary(
   facet_grid(~ EXPERIMENT, scales="free_x",
              labeller=labeller(EXPERIMENT = c(
                "A" = "Two-way contrast",
-               "B" = "Three-way-contrast",
+               "B" = "Three-way contrast",
                "C" = "Control"
              )))+
   xlab("Number of underlying morae")+ylab("Duration (ms)")) /
@@ -90,13 +90,12 @@ summary(
     EXPERIMENT == "C" & CONDITION == 'd' ~ "2",
   )) %>%
   ggplot(aes(CONDITION, F0_DELTA))+geom_boxplot()+
-  facet_grid(~ EXPERIMENT, scales="free_x",
-             labeller=labeller(EXPERIMENT = c(
-               "A" = "Two-way contrast",
-               "B" = "Three-way-contrast",
-               "C" = "Control"
-             )))+
-  xlab("Number of underlying morae")+ylab("ΔF0 (Hz)")) +
+  facet_grid(~ EXPERIMENT, scales="free_x")+
+  xlab("Number of underlying morae")+ylab("ΔF0 (Hz)")+
+  theme(
+    strip.background = element_blank(),
+    strip.text.x = element_blank()
+  )) +
 plot_layout(axes = "collect")
 
 per_participant_results <- df %>%
