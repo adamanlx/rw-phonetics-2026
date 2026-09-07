@@ -3,6 +3,7 @@ library(factoextra)
 library(lmerTest)
 library(stringi)
 library(patchwork)
+library(emmeans)
 
 df <- read.csv("data.csv", header=T) %>%
   setNames(c('CLIP', 'STIMULUS', 'STIMULUS_CODE', 'START', 'END', 'ON_F0_AUTO', 'OFF_F0_AUTO', 'ON_F0_MANUAL', 'OFF_F0_MANUAL', 'ON_F0', 'OFF_F0', 'H1', 'H2')) %>%
@@ -12,7 +13,23 @@ df <- read.csv("data.csv", header=T) %>%
   mutate(EXPERIMENT = stri_sub(STIMULUS_CODE, 1, 1)) %>%
   mutate(DURATION = END - START) %>%
   mutate(F0_DELTA = OFF_F0 - ON_F0) %>%
-  mutate(PHONATION = H2 - H1)
+  filter(!grepl("discard", STIMULUS)) %>%
+  filter(!STIMULUS_CODE %in% c("A-2a", "A-2b")) %>%
+  mutate(IS_HIGH = ifelse(
+    STIMULUS_CODE %in% c(
+      "A-3a", "A-3b", "A-4a", "A-4b", "A-5a", "A-5b",
+      "B-2a", "B-2b", "B-2c", "B-3a", "B-3b", "B-3c",
+      "C-1a", "C-1d", "C-3a", "C-3d", "C-4a", "C-4d"),
+    TRUE, FALSE
+  )) %>%
+  mutate(IS_VOICELESS = ifelse(
+    STIMULUS_CODE %in% c(
+      "A-1a", "A-1b", "A-5a", "A-5b",
+      "B-4a", "B-4b", "B-4c",
+      "C-2a", "C-2d", "C-3a", 
+    ),
+    TRUE, FALSE
+  ))
 
 results <- df %>%
   group_by(EXPERIMENT, CONDITION) %>%
@@ -20,46 +37,40 @@ results <- df %>%
     MEAN_DURATION = round(mean(DURATION), 3) * 1000,
     SD_DURATION = round(sd(DURATION), 5) * 1000,
     MEAN_F0_DELTA = round(mean(F0_DELTA), 0),
-    SD_F0_DELTA = round(sd(F0_DELTA), 2),
-    MEAN_PHONATION = round(mean(PHONATION), 3),
-    SD_PHONATION = round(sd(PHONATION), 3))
+    SD_F0_DELTA = round(sd(F0_DELTA), 2))
 
-summary(
-  lmer(
-    F0_DELTA ~ CONDITION + (1 | PARTICIPANT) + (1 | ITEM),
-    data = df %>% filter(EXPERIMENT == "A", ITEM != 2) %>%
-      mutate(IS_HIGH = ifelse(ITEM %in% c(3, 4, 5), TRUE, FALSE)) %>%
-      mutate(IS_VOICELESS = ifelse(ITEM %in% c(1, 5), TRUE, FALSE))
-  )
-)
+summary(lmer(F0_DELTA ~ CONDITION + (1 | PARTICIPANT) + (1 | ITEM),
+             data = df %>% filter(EXPERIMENT == "A")))
 
-summary(
-  lmer(
-    DURATION ~ CONDITION + (1 | PARTICIPANT) + (1 | ITEM),
-    data = df %>% filter(EXPERIMENT == "A", ITEM != 2) %>%
-      mutate(IS_HIGH = ifelse(ITEM %in% c(3, 4, 5), TRUE, FALSE)) %>%
-      mutate(IS_VOICELESS = ifelse(ITEM %in% c(1, 5), TRUE, FALSE))
-  )
-)
+summary(lmer(DURATION ~ CONDITION + (1 | PARTICIPANT) + (1 | ITEM),
+             data = df %>% filter(EXPERIMENT == "A")))
 
-summary(
-  lmer(
-   DURATION ~ relevel(as_factor(CONDITION), ref="b") + (1 | PARTICIPANT) + (1 | ITEM),
-    data = df %>% filter(EXPERIMENT == "B") %>%
-      mutate(IS_HIGH = ifelse(ITEM %in% c(1, 2, 3, 4), TRUE, FALSE)) %>%
-      mutate(IS_VOICELESS = ifelse(ITEM %in% c(1, 4), TRUE, FALSE))
-  )
-)
+pairs(emmeans(
+  lmer(F0_DELTA ~ CONDITION + (1 | PARTICIPANT) + (1 | ITEM),
+       data = df %>% filter(EXPERIMENT == "B")),
+  ~ CONDITION
+))
 
-summary(
-  lmer(
-    DURATION ~ CONDITION + (1 | PARTICIPANT) + (1 | ITEM),
-    data = df %>% filter(EXPERIMENT == "C")
-  )
+pairs(emmeans(
+  lmer(DURATION ~ CONDITION + (1 | PARTICIPANT) + (1 | ITEM),
+       data = df %>% filter(EXPERIMENT == "B")),
+  ~ CONDITION
+))
+
+summary(lmer(F0_DELTA ~ CONDITION + (1 | PARTICIPANT) + (1 | ITEM),
+             data = df %>% filter(EXPERIMENT == "C")))
+
+summary(lmer(DURATION ~ CONDITION + (1 | PARTICIPANT) + (1 | ITEM),
+             data = df %>% filter(EXPERIMENT == "C")))
+
+AIC(
+  lmer(F0_DELTA ~ CONDITION + (1 | PARTICIPANT) + (1 | ITEM),
+       data = df %>% filter(EXPERIMENT == "B")),
+  lmer(F0_DELTA ~ CONDITION + (1 | IS_HIGH ) + (1 | PARTICIPANT) + (1 | ITEM),
+       data = df %>% filter(EXPERIMENT == "B"))
 )
 
 (df %>%
-  filter(!(EXPERIMENT == "A" & ITEM == "2")) %>%
   mutate(DURATION = DURATION * 1000) %>%
   mutate(CONDITION = case_when(
     EXPERIMENT == "A" & CONDITION == 'a' ~ "3",
